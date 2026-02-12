@@ -1,3 +1,4 @@
+"""Preparation et nettoyage du dataset pour la recherche."""
 ﻿import os
 import pandas as pd
 
@@ -21,7 +22,10 @@ def main():
             f"Raw dataset not found: '{RAW_PRIMARY}' or '{RAW_FALLBACK}'."
         )
 
-    df = pd.read_csv(raw_path, encoding="latin-1", on_bad_lines="skip")
+    try:
+        df = pd.read_csv(raw_path, encoding="utf-8", on_bad_lines="skip")
+    except UnicodeDecodeError:
+        df = pd.read_csv(raw_path, encoding="latin-1", on_bad_lines="skip")
 
     # drop useless index column if present
     if "Unnamed: 0" in df.columns:

@@ -1,0 +1,8 @@
+﻿# Dependencies
+pandas
+numpy
+scikit-learn
+faiss-cpu
+joblib
+streamlit
+sentence-transformers

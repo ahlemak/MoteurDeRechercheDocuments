@@ -1,3 +1,4 @@
+"""Construction des embeddings LSA et de l'index FAISS."""
 ﻿import os
 import sys
 import time
@@ -42,12 +43,14 @@ SVD_PARAMS = {
 
 
 def _ensure_float32(array: np.ndarray) -> np.ndarray:
+    """Force le type float32 (requis pour FAISS)."""
     if array.dtype != np.float32:
         return array.astype(np.float32)
     return array
 
 
 def _load_data(path: str) -> pd.DataFrame:
+    """Charge le dataset nettoye et verifie les colonnes attendues."""
     if not os.path.exists(path):
         raise FileNotFoundError(f"Input dataset not found: {path}")
 
@@ -63,12 +66,14 @@ def _load_data(path: str) -> pd.DataFrame:
 
 
 def _build_tfidf(texts: pd.Series) -> Tuple[TfidfVectorizer, np.ndarray]:
+    """Apprend un TF-IDF sur les textes et retourne la matrice sparse."""
     vectorizer = TfidfVectorizer(**TFIDF_PARAMS)
     tfidf_matrix = vectorizer.fit_transform(texts)
     return vectorizer, tfidf_matrix
 
 
 def _build_lsa(tfidf_matrix) -> Tuple[TruncatedSVD, np.ndarray]:
+    """Applique LSA (SVD tronquee) pour obtenir des vecteurs denses."""
     if tfidf_matrix.shape[1] < SVD_PARAMS["n_components"]:
         raise ValueError(
             f"TF-IDF has only {tfidf_matrix.shape[1]} features; "
@@ -80,12 +85,14 @@ def _build_lsa(tfidf_matrix) -> Tuple[TruncatedSVD, np.ndarray]:
 
 
 def _normalize_vectors(vectors: np.ndarray) -> np.ndarray:
+    """Normalise L2 pour utiliser la similarite cosinus via produit scalaire."""
     vectors = _ensure_float32(vectors)
     vectors = normalize(vectors, norm="l2", axis=1, copy=False)
     return _ensure_float32(vectors)
 
 
 def _build_faiss_index(vectors: np.ndarray) -> "faiss.Index":
+    """Construit un index FAISS en produit scalaire (cosinus apres normalisation)."""
     vectors = _ensure_float32(vectors)
     dim = vectors.shape[1]
     index = faiss.IndexFlatIP(dim)
@@ -94,6 +101,7 @@ def _build_faiss_index(vectors: np.ndarray) -> "faiss.Index":
 
 
 def main() -> int:
+    """Construit tous les artefacts (TF-IDF, LSA, FAISS) et les sauvegarde."""
     start = time.time()
 
     try:

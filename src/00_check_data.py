@@ -1,4 +1,5 @@
-﻿import os
+﻿"""Verification rapide du dataset brut (sanity check)."""
+import os
 import pandas as pd
 
 # prefer canonical name if you later rename the file

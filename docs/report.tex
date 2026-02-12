@@ -1,0 +1,1007 @@
+\documentclass[12pt,a4paper]{article}
+
+
+
+% --- Packages essentiels ---
+
+\usepackage[utf8]{inputenc} % Encodage
+
+\usepackage[T1]{fontenc} % Encodage font
+
+\usepackage[french]{babel} % Langue française
+
+\usepackage{graphicx} % Insertion d'images
+
+\usepackage{float} % Gestion flottante des figures [H]
+
+\usepackage{geometry} % Marges
+
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+
+\usepackage{setspace} % Gestion interligne
+
+\usepackage{hyperref} % Liens dans le PDF
+\hypersetup{
+    hidelinks
+}
+
+\usepackage{titlesec} % Personnalisation titres
+
+\usepackage{caption} % Légendes améliorées
+
+
+
+% --- Interligne et paragraphes ---
+
+\onehalfspacing % interligne 1.5
+
+\setlength{\parskip}{0.5em} % espace entre paragraphes
+
+\setlength{\parindent}{0pt} % pas d'indentation
+
+
+
+% --- Style des titres ---
+
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+
+
+% --- Légendes ---
+
+\captionsetup{font=small, labelfont=bf}
+
+
+
+% --- Titre principal (sera remplacé par page de garde) ---
+
+\title{TP\_BDA\_AKAL\_AHLEM}
+
+\author{AKAL AHLEM}
+
+\date{Février 2026}
+
+
+
+% --- Début du document ---
+
+\begin{document}
+
+
+
+% --- Page de garde ---
+
+\begin{titlepage}
+
+    \centering
+
+    \vspace*{0cm}
+
+    \noindent\hspace*{-\dimexpr1in+\oddsidemargin\relax}%
+    \includegraphics[width=\paperwidth]{esi_.png}\par
+
+    \vspace{0.8cm}
+
+    {\Huge\bfseries TP : Base de Données Avancées \par}
+
+    \vspace{0.6cm}
+
+    {\Large\bfseries Thème : Recherche Sémantique \par}
+
+    \vspace{1.2cm}
+
+    {\Large\itshape Réalisé par : AKAL AHLEM \par}
+
+    \vspace{0.4cm}
+
+    {\Large Encadré par : Amrouche Hakima \par}
+
+    \vfill
+
+    {\large Février 2026 \par}
+
+    \vspace{1cm}
+
+\end{titlepage}
+
+
+
+% --- Table des matières (compacte, sur une page si possible) ---
+
+\begingroup
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\baselinestretch}{0.95}\small
+\tableofcontents
+\endgroup
+
+\newpage
+
+
+
+% --- Section Introduction ---
+
+\section{Introduction}
+
+
+
+\subsection{Contexte et problématique}
+
+
+
+La recherche d’information est un besoin central dans presque tous les domaines : éducation, entreprises, administrations ou services en ligne. La majorité des systèmes classiques reposent sur une logique de mots-clés exacts. Cette logique fonctionne lorsqu’un utilisateur connaît précisément les termes à employer, mais elle devient rapidement insuffisante dans des situations réelles.
+
+
+
+En pratique, les utilisateurs formulent souvent leurs requêtes en langage naturel, avec des synonymes, des paraphrases ou des formulations différentes. Un document pertinent peut donc être écarté simplement parce qu’il ne contient pas les mots exacts.
+
+
+
+Par exemple, un document traitant de \og transition énergétique \fg{} peut ne pas contenir l’expression \og climate change \fg{}, mais il reste pertinent pour une requête portant sur le changement climatique.
+
+
+
+\textbf{Problématique principale :} comment concevoir un moteur de recherche capable de retrouver des documents pertinents par le sens, et non seulement par correspondance exacte des mots ?
+
+
+
+\subsection{Principe de la recherche sémantique}
+
+
+
+La recherche sémantique vise à résoudre cette problématique en représentant les documents et les requêtes sous forme de vecteurs numériques qui capturent leur contenu sémantique. L’idée fondamentale est que deux textes ayant un sens proche doivent être proches dans un espace vectoriel, même s’ils n’utilisent pas les mêmes mots.
+
+
+
+Le fonctionnement général est le suivant :
+
+\begin{itemize}
+
+    \item \textbf{Vectorisation} : chaque document est transformé en un vecteur numérique (\textit{embedding}),
+
+    \item \textbf{Indexation} : ces vecteurs sont stockés dans une base vectorielle,
+
+    \item \textbf{Recherche} : la requête de l’utilisateur est vectorisée de la même manière, puis les vecteurs les plus proches sont recherchés.
+
+\end{itemize}
+
+
+
+La proximité est évaluée à l’aide d’une mesure de similarité, généralement la similarité cosinus. Les documents retournés sont ceux qui sont les plus proches sémantiquement de la requête.
+
+
+
+Dans ce projet, cette approche est mise en œuvre à l’aide de :
+
+\begin{itemize}
+
+    \item TF-IDF pour la vectorisation initiale,
+
+    \item LSA (SVD) pour la réduction de dimension et la capture de thèmes latents,
+
+    \item FAISS pour effectuer une recherche rapide par similarité.
+
+\end{itemize}
+
+
+
+En bonus, un modèle moderne SBERT multilingue est également utilisé afin d’obtenir des représentations vectorielles plus riches et compatibles avec plusieurs langues.
+
+
+
+\subsection{Objectifs du projet}
+
+
+
+Le projet a pour objectif de construire une architecture complète et opérationnelle de recherche sémantique, tout en respectant les contraintes techniques imposées (Python, scikit-learn, FAISS, dataset public).
+
+
+
+Les objectifs spécifiques sont les suivants :
+
+\begin{itemize}
+
+    \item \textbf{Concevoir un pipeline complet :}
+
+    \begin{itemize}
+
+        \item prétraiter un dataset réel,
+
+        \item générer des embeddings,
+
+        \item construire une base vectorielle,
+
+        \item implémenter une recherche sémantique.
+
+    \end{itemize}
+
+
+
+    \item \textbf{Comparer avec une recherche lexicale classique :}
+
+    \begin{itemize}
+
+        \item évaluer la pertinence des résultats,
+
+        \item mettre en évidence les différences de comportement.
+
+    \end{itemize}
+
+
+
+    \item \textbf{Mesurer les performances :}
+
+    \begin{itemize}
+
+        \item temps moyen de recherche,
+
+        \item taille des artefacts générés.
+
+    \end{itemize}
+
+
+
+    \item \textbf{Analyser les limites et proposer des améliorations :}
+
+    \begin{itemize}
+
+        \item identifier les faiblesses du système,
+
+        \item proposer des axes d’évolution.
+
+    \end{itemize}
+
+
+
+    \item \textbf{Bonus :}
+
+    \begin{itemize}
+
+        \item ajout d’un modèle d’embeddings supplémentaire (SBERT),
+
+        \item support multilingue.
+
+    \end{itemize}
+
+\end{itemize}
+
+
+
+En résumé, l’objectif est de produire un moteur de recherche sémantique fonctionnel, comparatif, performant et démontrable, tout en respectant les exigences académiques du projet.
+
+\section{État de l’art : bases de données vectorielles}
+
+
+
+\subsection{Recherche d’information classique (lexicale)}
+
+
+
+Les systèmes classiques de recherche d’information reposent sur des techniques lexicales. La plus connue est le modèle \textit{bag-of-words}, dans lequel un document est représenté par un vecteur indiquant la fréquence des mots. Le modèle TF-IDF améliore cette approche en pondérant les mots selon leur importance : un mot fréquent dans un document mais rare dans le corpus reçoit un poids élevé.
+
+
+
+Ces approches sont efficaces lorsqu’il existe une correspondance directe entre les mots de la requête et ceux du document. Toutefois, elles échouent lorsqu’il y a des synonymes, des paraphrases ou des formulations différentes. La pertinence est donc limitée au niveau lexical.
+
+
+
+\subsection{Représentations vectorielles (embeddings)}
+
+
+
+Pour dépasser ces limites, la recherche sémantique utilise des \textit{embeddings}, c’est-à-dire des vecteurs denses qui représentent le sens d’un texte. Ces vecteurs sont construits pour capturer des relations sémantiques : deux phrases proches en sens auront des vecteurs proches, même si elles utilisent des mots différents.
+
+
+
+L’idée principale est de passer d’une représentation fondée sur les mots à une représentation fondée sur la signification globale. Cette représentation peut être produite par des méthodes classiques comme la LSA, ou par des modèles plus avancés basés sur l’apprentissage profond (BERT, SBERT).
+
+
+
+\subsection{Mesures de similarité}
+
+
+
+Une fois les documents vectorisés, il est nécessaire de mesurer leur proximité. La mesure la plus couramment utilisée est la similarité cosinus, qui calcule l’angle entre deux vecteurs. Cette mesure est indépendante de la norme des vecteurs, ce qui la rend particulièrement adaptée aux \textit{embeddings}.
+
+
+
+Formellement, plus la similarité cosinus est proche de 1, plus les textes sont considérés comme similaires.
+
+
+
+\subsection{Bases de données vectorielles}
+
+
+
+Les bases de données vectorielles sont des systèmes spécialisés dans le stockage et la recherche rapide de vecteurs en haute dimension. Elles permettent de résoudre le problème du \textit{nearest neighbor search} (recherche des plus proches voisins).
+
+
+
+Parmi les solutions open source, FAISS (\textit{Facebook AI Similarity Search}) est l’une des bibliothèques les plus utilisées. FAISS propose notamment :
+
+\begin{itemize}
+
+    \item des index exacts (\textit{IndexFlat}),
+
+    \item des index approximatifs (IVF, HNSW),
+
+    \item des optimisations pour la vitesse de recherche et l’occupation mémoire.
+
+\end{itemize}
+
+
+
+Grâce à FAISS, il est possible de rechercher en quelques millisecondes les vecteurs les plus proches, même dans des collections de grande taille.
+
+
+
+\subsection{Choix de FAISS pour ce projet}
+
+
+
+Dans ce mini-projet, FAISS est retenu pour plusieurs raisons :
+
+\begin{itemize}
+
+    \item il s’agit d’une solution open source imposée dans l’énoncé,
+
+    \item elle est rapide et fiable,
+
+    \item elle s’intègre facilement avec Python,
+
+    \item elle permet la mise en œuvre d’un index exact simple à implémenter.
+
+\end{itemize}
+
+
+
+Le type d’index utilisé est \textit{IndexFlatIP}, qui effectue une recherche exacte par produit scalaire. Après normalisation $\ell_2$ des vecteurs, ce produit scalaire est équivalent à la similarité cosinus.
+
+
+
+Ce choix permet de conserver une architecture simple et transparente tout en respectant les contraintes académiques.
+
+\section{Méthodologie}
+
+
+
+\subsection{Choix du dataset}
+
+
+
+Le dataset utilisé dans ce projet est le \textit{BBC News Dataset}, disponible sur la plateforme Kaggle. Il contient des articles de presse avec un texte descriptif et une liste de tags thématiques.
+
+
+
+Le choix de ce dataset est motivé par plusieurs raisons :
+
+\begin{itemize}
+
+    \item il s’agit d’un jeu de données public et facilement accessible,
+
+    \item il couvre plusieurs thématiques (politique, économie, sport, technologie, etc.),
+
+    \item il fournit des tags exploitables pour une évaluation approximative de la pertinence.
+
+\end{itemize}
+
+
+
+Après nettoyage, le corpus final contient 2126 documents, ce qui respecte largement la contrainte minimale de 1000 textes demandée dans l’énoncé.
+
+
+
+\subsection{Prétraitement des données}
+
+
+
+Le prétraitement vise à rendre le corpus homogène et exploitable. Les étapes réalisées sont les suivantes :
+
+
+
+\paragraph{Suppression des colonnes inutiles.} 
+
+Certaines colonnes (par exemple \textit{Unnamed: 0}) sont supprimées afin d’éviter toute confusion.
+
+
+
+\paragraph{Vérification des champs nécessaires.} 
+
+Le pipeline vérifie que les colonnes \textit{description} (texte) et \textit{tags} sont bien présentes.
+
+
+
+\paragraph{Nettoyage du texte.} 
+
+\begin{itemize}
+
+    \item suppression des espaces superflus,
+
+    \item normalisation minimale,
+
+    \item gestion des lignes vides.
+
+\end{itemize}
+
+
+
+\paragraph{Suppression des doublons.} 
+
+Les documents dupliqués sont supprimés afin d’éviter un biais dans la recherche.
+
+
+
+\paragraph{Création d’un identifiant unique.} 
+
+Un champ \textbf{doc\_id} est ajouté pour relier chaque document aux vecteurs correspondants.
+
+
+
+Le dataset final est sauvegardé sous le nom \textit{processed.csv}.
+
+
+
+\subsection{Vectorisation}
+
+
+
+Deux types d’\textit{embeddings} sont utilisés dans ce projet.
+
+
+
+\subsubsection{TF-IDF + LSA (baseline sémantique)}
+
+
+
+TF-IDF transforme chaque document en un vecteur creux (\textit{sparse}), où chaque dimension correspond à un mot du vocabulaire. Cette représentation est de très grande dimension (jusqu’à 20\,000 dimensions) et majoritairement composée de zéros.
+
+
+
+Afin de réduire la dimension et de capturer des thèmes latents, une réduction dimensionnelle par LSA (décomposition SVD tronquée) est appliquée, ce qui produit des vecteurs denses de dimension 256.
+
+
+
+Ces vecteurs denses constituent une représentation sémantique globale des documents.
+
+
+
+\subsubsection{SBERT multilingue (bonus)}
+
+
+
+En bonus, un modèle moderne de type Sentence-BERT est utilisé : \textit{paraphrase-multilingual-MiniLM-L12-v2}.
+
+
+
+Ce modèle présente deux avantages principaux :
+
+\begin{itemize}
+
+    \item il produit des \textit{embeddings} riches en contexte,
+
+    \item il supporte plusieurs langues (français, anglais, espagnol, etc.).
+
+\end{itemize}
+
+
+
+Cette approche permet de comparer plusieurs modèles d’\textit{embedding} et d’introduire un support multilingue.
+
+\subsubsection{SBERT anglais (paraphrase-MiniLM-L6-v2)}
+
+Un second modèle SBERT orienté anglais est ajouté pour la comparaison : \textit{paraphrase-MiniLM-L6-v2}.  
+Il est plus léger et rapide, et sert de référence supplémentaire pour évaluer l’impact du choix du modèle d’embedding.
+
+
+
+\subsection{Indexation et base vectorielle}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{architecture.png}
+    \caption{Architecture globale du moteur de recherche sémantique.}
+    \label{fig:architecture}
+\end{figure}
+
+
+
+Les \textit{embeddings} sont normalisés selon la norme $\ell_2$ afin de permettre l’utilisation de la similarité cosinus via un produit scalaire.
+
+
+
+Les vecteurs sont ensuite stockés et indexés avec FAISS en utilisant l’index \textit{IndexFlatIP}. Deux index sont construits :
+
+\begin{itemize}
+
+    \item \textit{faiss.index} pour les vecteurs issus de LSA,
+
+    \item \textit{sbert\_faiss.index} pour les vecteurs issus de SBERT.
+    \item \textit{sbert\_en\_faiss.index} pour les vecteurs issus de SBERT anglais.
+
+\end{itemize}
+
+
+
+Cette indexation rend possible une recherche rapide des \textit{top-k} documents les plus proches pour toute requête utilisateur.
+
+\section{Implémentation}
+
+
+
+L’implémentation est organisée en scripts distincts afin de clarifier le pipeline, faciliter la reproductibilité et isoler chaque étape. Cette approche modulaire permet également de tester ou modifier une étape sans impacter l’ensemble du projet.
+
+
+
+\subsection{Vérification et prétraitement des données}
+
+
+
+\subparagraph{00\_check\_data.py} 
+
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+
+    \item vérifie la présence du fichier CSV
+
+    \item affiche les colonnes disponibles
+
+    \item calcule le nombre total de lignes
+
+    \item signale le nombre de valeurs manquantes
+
+\end{itemize}
+
+
+
+\subparagraph{01\_prepare\_data.py} 
+
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+
+    \item suppression des colonnes inutiles
+
+    \item sélection des champs utiles (\textit{description}, \textit{tags})
+
+    \item nettoyage des textes (suppression des espaces superflus)
+
+    \item suppression des doublons
+
+    \item création d’un identifiant unique \textbf{doc\_id}
+
+\end{itemize}
+
+
+
+Données nettoyées sauvegardées dans \texttt{data/processed.csv}.
+
+
+
+\subsection{Construction des embeddings (LSA)}
+
+
+
+\subparagraph{02\_build\_index\_tfidf\_lsa.py} 
+
+\textbf{TF-IDF} :
+
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+
+    \item vocabulaire limité à 20\,000 termes
+
+    \item suppression des \textit{stopwords} anglais
+
+    \item utilisation de n-grammes (1,2)
+
+\end{itemize}
+
+
+
+\textbf{LSA (SVD tronquée)} :
+
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+
+    \item réduction dimensionnelle à 256
+
+    \item transformation en vecteurs denses
+
+\end{itemize}
+
+
+
+\textbf{Normalisation} : vecteurs normalisés selon $\ell_2$.
+
+
+
+\textbf{Sauvegarde des artefacts} : 
+
+\texttt{tfidf\_vectorizer.joblib}, \texttt{tfidf\_matrix.joblib}, \texttt{svd.joblib}, \texttt{doc\_vectors.npy}, \texttt{id\_map.pkl}.
+
+
+
+\textbf{Indexation FAISS} : création d’un index \textit{IndexFlatIP}, sauvegarde dans \texttt{faiss.index}.
+
+
+
+\subsection{Construction des embeddings (SBERT multilingue)}
+
+
+
+\subparagraph{06\_build\_index\_sbert.py} 
+
+\textbf{Chargement du modèle} : \textit{paraphrase-multilingual-MiniLM-L12-v2}.  
+
+\textbf{Encodage} : calcul des embeddings SBERT, normalisation $\ell_2$.  
+
+\textbf{Indexation FAISS} : création d’un index \textit{IndexFlatIP}, sauvegarde dans \texttt{sbert\_faiss.index}.
+
+
+
+\subsection{Construction des embeddings (SBERT anglais)}
+
+\subparagraph{07\_build\_index\_sbert\_en.py} 
+\textbf{Chargement du modèle} : \textit{paraphrase-MiniLM-L6-v2}.  
+\textbf{Encodage} : calcul des embeddings SBERT anglais, normalisation $\ell_2$.  
+\textbf{Indexation FAISS} : création d’un index \textit{IndexFlatIP}, sauvegarde dans \texttt{sbert\_en\_faiss.index}.
+
+\subsection{Recherche et comparaison}
+
+
+
+\subparagraph{03\_search\_cli.py} 
+
+Recherche en ligne de commande, résultats TF-IDF et FAISS+LSA côte à côte, paramètre \textit{top-k} configurable.
+
+
+
+\subparagraph{app.py (Streamlit)} 
+
+Champ de requête, comparaison TF-IDF / FAISS+LSA / SBERT / SBERT anglais, filtre par tag, surlignage des mots et affichage complet.
+
+
+
+\subsection{Évaluation et métriques}
+
+
+
+\subparagraph{04\_evaluate\_and\_time.py} 
+
+Mesure du temps moyen et taille des artefacts, sauvegarde dans \texttt{perf\_report.*}.
+
+
+
+\subparagraph{05\_eval\_metrics.py} 
+
+Calcul de P@5, R@5, MRR et comparaison des méthodes, sauvegarde dans \texttt{metrics\_report.*}.
+
+
+
+\subsection{Tests fonctionnels}
+
+
+
+\subparagraph{tests\_smoke.py} 
+
+Vérification de la présence du dataset, des artefacts FAISS et de la validité des index.
+
+
+
+\subsection{Illustration}
+
+
+
+\begin{figure}[htbp]
+
+    \centering
+
+    \includegraphics[width=0.9\textwidth]{moteur_rech.png}
+
+\caption{Comparaison des résultats entre TF-IDF, FAISS+LSA, SBERT multilingue et SBERT anglais dans l’interface Streamlit.}
+
+    \label{fig:streamlit_results}
+
+\end{figure}
+
+
+
+\section{Résultats}
+
+
+
+Cette section présente les résultats obtenus avec les trois méthodes de recherche implémentées :
+
+\begin{itemize}
+
+    \item \textbf{TF-IDF} (recherche lexicale),
+
+    \item \textbf{LSA + FAISS} (recherche sémantique),
+
+    \item \textbf{SBERT} multilingue (bonus).
+    \item \textbf{SBERT} anglais (MiniLM).
+
+\end{itemize}
+
+
+
+
+\subsection{Exemple 1 : requête \textit{``climate change summit''}}
+
+
+
+Cette requête est liée à l’environnement et aux politiques climatiques.
+
+
+
+\paragraph{TF-IDF (recherche lexicale).}
+
+Les documents retournés contiennent directement les mots \textit{``climate''}, \textit{``Kyoto''}, \textit{``global warming''}, etc.  
+
+Les premiers résultats sont très pertinents car la requête contient des mots exacts présents dans les documents.
+
+
+
+\paragraph{LSA + FAISS (recherche sémantique).}
+
+Les résultats sont globalement similaires, mais la méthode sémantique retrouve également des textes proches thématiquement, même lorsque certains mots exacts ne sont pas présents.  
+
+Cela confirme que la réduction LSA permet de capturer des thèmes latents liés à l’environnement.
+
+
+
+\paragraph{Interprétation.}
+Sur ce type de requête, TF-IDF et LSA donnent tous deux de bons résultats, ce qui est attendu puisque les mots exacts apparaissent fréquemment dans les documents.
+
+\paragraph{Exemple multilingue (bonus).}
+Requête : \textit{``changement climatique''}.  
+\textbf{TF-IDF} retourne peu ou pas de résultats car la requête est en français.  
+\textbf{SBERT} retrouve des documents anglais liés au climat (Kyoto, global warming), ce qui montre l’intérêt du support multilingue.
+
+
+\subsection{Comparaison qualitative globale}
+
+
+
+Les observations générales issues des expériences sont les suivantes :
+
+\begin{itemize}
+
+    \item \textbf{TF-IDF} est très précis lorsque la requête contient les mots exacts,
+
+    \item \textbf{LSA + FAISS} fournit des résultats stables avec une meilleure généralisation thématique,
+
+    \item \textbf{SBERT} est plus flexible et capable de gérer des requêtes multilingues ainsi que des formulations variées.
+
+\end{itemize}
+
+\section{Évaluation et performances}
+
+
+
+\subsection{Protocole d’évaluation}
+
+
+
+L’évaluation vise à mesurer la qualité des résultats retournés par chaque méthode de recherche.  
+
+Un ensemble de 20 requêtes a été construit à partir des tags les plus fréquents du dataset. Ces tags servent de \textit{proxy de pertinence}, c’est-à-dire qu’un document est considéré pertinent si son tag correspond à la requête.
+
+
+
+Trois systèmes sont évalués :
+
+\begin{itemize}
+
+    \item \textbf{TF-IDF} (recherche lexicale),
+
+    \item \textbf{LSA + FAISS} (recherche sémantique),
+
+    \item \textbf{SBERT} multilingue (bonus).
+    \item \textbf{SBERT} anglais (MiniLM).
+
+\end{itemize}
+
+
+
+Ce protocole fournit une comparaison cohérente et reproductible entre les différentes approches.
+
+
+
+\subsection{Métriques utilisées}
+
+
+
+Les métriques standard suivantes sont employées :
+
+\begin{itemize}
+
+    \item \textbf{Precision@K (P@5)} : proportion de documents pertinents parmi les 5 premiers résultats. Elle mesure la qualité immédiate des résultats affichés à l’utilisateur.
+
+    \item \textbf{Recall@K (R@5)} : proportion de documents pertinents retrouvés parmi tous les documents pertinents existants. Elle mesure la capacité globale à retrouver la pertinence.
+
+    \item \textbf{MRR (Mean Reciprocal Rank)} : inverse du rang du premier document pertinent. Plus le MRR est élevé, plus un document pertinent apparaît tôt dans la liste de résultats.
+
+\end{itemize}
+
+
+
+\subsection{Résultats quantitatifs}
+
+
+
+Les résultats moyens pour $K=5$ sont présentés dans le tableau~\ref{tab:eval_results}.
+
+
+
+\begin{table}[htbp]
+
+\centering
+
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabular}{lccc}
+
+\hline
+
+\textbf{Méthode} & \textbf{P@5} & \textbf{R@5} & \textbf{MRR} \\
+
+\hline
+
+TF-IDF & 0.7300 & 0.0144 & 0.8250 \\
+
+LSA + FAISS & 0.7000 & 0.0146 & 0.7250 \\
+
+SBERT multilingue & 0.6500 & 0.0119 & 0.7500 \\
+SBERT anglais (MiniLM) & 0.7000 & 0.0130 & 0.8000 \\
+
+\hline
+
+\end{tabular}
+
+\caption{Résultats moyens des métriques d’évaluation pour les différentes méthodes.}
+
+\label{tab:eval_results}
+
+\end{table}
+
+
+
+\subsection{Interprétation des résultats}
+
+
+
+Les résultats montrent que :
+
+\begin{itemize}
+
+    \item \textbf{TF-IDF} obtient la meilleure précision moyenne, car elle favorise les mots exacts présents dans les documents ;
+
+    \item \textbf{LSA + FAISS} conserve de bonnes performances tout en intégrant une dimension sémantique ;
+
+    \item \textbf{SBERT multilingue} présente une meilleure capacité de généralisation, notamment pour les requêtes formulées différemment ou en plusieurs langues.
+
+\end{itemize}
+
+
+
+
+
+
+
+\subsection{Performance en temps de réponse}
+
+
+
+Le temps moyen de recherche par requête, mesuré sur 100 exécutions, est le suivant :
+
+\begin{itemize}
+
+    \item TF-IDF : 0.017 s,
+
+    \item LSA + FAISS : 0.0297 s.
+
+\end{itemize}
+
+
+
+Ces valeurs montrent que les deux méthodes restent très rapides et adaptées à un usage interactif.
+
+
+
+\subsection{Taille des artefacts}
+
+
+Les tailles des principaux fichiers générés sont les suivantes :
+
+\begin{itemize}
+
+    \item \textit{faiss.index} : 2.17 MB,
+
+    \item \textit{doc\_vectors.npy} : 2.17 MB,
+
+    \item \textit{tfidf\_matrix.joblib} : 3.9 MB,
+
+    \item \textit{svd.joblib} : 40.9 MB.
+
+\end{itemize}
+
+
+
+L’index FAISS reste relativement léger par rapport aux matrices TF-IDF, ce qui constitue un avantage pour le stockage et la mise en œuvre pratique.
+
+\section{Discussion critique}
+
+\subsection{Limites}
+\begin{itemize}
+    \item \textbf{Corpus uniquement en anglais :} les requêtes en français ou en espagnol sont possibles avec SBERT, mais la pertinence dépend fortement de la langue des documents.
+    \item \textbf{LSA reste une méthode linéaire :} elle capture des thèmes globaux mais ne modélise pas le contexte fin des phrases.
+    \item \textbf{Évaluation par tags :} les tags servent de proxy de pertinence, ce qui peut introduire un biais.
+    \item \textbf{Coût SBERT :} l’encodage est plus coûteux en temps et en ressources.
+\end{itemize}
+
+\subsection{Améliorations possibles}
+\begin{itemize}
+    \item Utiliser des embeddings plus puissants (ex : \textit{all-mpnet-base-v2}).
+    \item Construire un jeu de requêtes annoté manuellement pour une évaluation plus fiable.
+    \item Enrichir le corpus avec des documents réellement multilingues.
+    \item Ajouter un re-ranking hybride combinant TF-IDF et SBERT.
+\end{itemize}
+
+
+\section{Conclusion}
+
+
+
+Ce mini-projet a permis de concevoir et d’implémenter un moteur de recherche sémantique complet basé sur une base de données vectorielle.  
+
+L’objectif principal — rechercher des documents selon leur sens plutôt que par simple correspondance lexicale — a été atteint grâce à un pipeline structuré comprenant le prétraitement des données, la vectorisation, l’indexation et la recherche par similarité.
+
+
+
+La comparaison entre la recherche lexicale (\textbf{TF-IDF}) et la recherche sémantique (\textbf{LSA + FAISS}) met en évidence que la méthode TF-IDF reste très performante pour les requêtes contenant des mots exacts, tandis que l’approche sémantique améliore la pertinence lorsque la formulation des requêtes varie.  
+
+L’intégration des modèles \textbf{SBERT multilingue} et \textbf{SBERT anglais} permet d’explorer une approche plus moderne basée sur des modèles neuronaux et de comparer différents types d’embeddings.
+
+
+
+Les évaluations quantitatives à l’aide des métriques \textbf{P@5}, \textbf{R@5} et \textbf{MRR} confirment que le système est fonctionnel, rapide et reproductible.  
+
+Le projet répond ainsi aux objectifs pédagogiques fixés, notamment :
+
+\begin{itemize}
+
+    \item compréhension des bases de données vectorielles,
+
+    \item génération d’embeddings textuels,
+
+    \item recherche par similarité,
+
+    \item comparaison entre méthodes lexicales et sémantiques,
+
+    \item analyse critique des résultats obtenus.
+
+\end{itemize}
+
+
+
+Enfin, plusieurs perspectives d’amélioration peuvent être envisagées :
+
+\begin{itemize}
+
+    \item utilisation de modèles d’embeddings plus performants ou spécialisés selon les domaines,
+
+    \item mise en place d’une évaluation humaine de la pertinence,
+
+    \item enrichissement du corpus avec des documents multilingues,
+
+    \item développement d’une approche hybride combinant recherche lexicale et sémantique.
+
+\end{itemize}
+
+
+
+Ces évolutions permettraient de transformer ce prototype académique en un moteur de recherche sémantique plus robuste et proche des usages industriels.
+
+
+
+\end{document}
+
+
+

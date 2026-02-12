@@ -1,4 +1,5 @@
-﻿import os
+"""Interface CLI pour comparer recherche lexicale et semantique."""
+import os
 import sys
 import pickle
 from typing import Dict, Tuple, List
@@ -15,6 +16,11 @@ except ImportError as exc:
     raise ImportError(
         "faiss is required. Install faiss-cpu (pip) before running this script."
     ) from exc
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 MODEL_DIR = "models"
 DATA_PATH = "data/processed.csv"
@@ -37,6 +43,7 @@ REQUIRED_ARTIFACTS = [
 
 
 def preprocess_text(text: str) -> str:
+    """Nettoyage minimal de la requete utilisateur."""
     if not isinstance(text, str):
         return ""
     text = text.strip()
@@ -45,6 +52,7 @@ def preprocess_text(text: str) -> str:
 
 
 def preview_text(text: str, limit: int = 200) -> str:
+    """Retourne un extrait de texte court pour l'affichage."""
     text = text or ""
     text = text.replace("\n", " ")
     if len(text) <= limit:
@@ -53,6 +61,7 @@ def preview_text(text: str, limit: int = 200) -> str:
 
 
 def format_result(rank: int, score: float, doc_id: int, tags: str, text: str) -> str:
+    """Formate une ligne de resultat pour la console."""
     return (
         f"{rank:>2}. score={score:.4f} | doc_id={doc_id} | tags={tags} | "
         f"{preview_text(text)}"
@@ -60,6 +69,7 @@ def format_result(rank: int, score: float, doc_id: int, tags: str, text: str) ->
 
 
 def load_metadata(path: str) -> Tuple[pd.DataFrame, Dict[int, Tuple[str, str]]]:
+    """Charge les metadonnees (tags + texte) et construit un dictionnaire doc_id."""
     if not os.path.exists(path):
         raise FileNotFoundError(f"Processed dataset not found: {path}")
     df = pd.read_csv(path)
@@ -79,6 +89,7 @@ def load_metadata(path: str) -> Tuple[pd.DataFrame, Dict[int, Tuple[str, str]]]:
 
 
 def validate_artifacts() -> None:
+    """Verifie que tous les artefacts necessaires existent."""
     missing = [path for path in REQUIRED_ARTIFACTS if not os.path.exists(path)]
     if missing:
         missing_list = "\n".join(f"- {p}" for p in missing)
@@ -88,6 +99,7 @@ def validate_artifacts() -> None:
 
 
 def load_artifacts():
+    """Charge les artefacts (vectorizer, matrice TF-IDF, SVD, FAISS, etc.)."""
     validate_artifacts()
     vectorizer = joblib.load(TFIDF_VECTORIZER_PATH)
     tfidf_matrix = joblib.load(TFIDF_MATRIX_PATH)
@@ -100,6 +112,7 @@ def load_artifacts():
 
 
 def top_k_from_scores(scores: np.ndarray, k: int) -> List[int]:
+    """Retourne les indices des k meilleurs scores (ordre decroissant)."""
     k = min(k, len(scores))
     if k == 0:
         return []
@@ -109,6 +122,7 @@ def top_k_from_scores(scores: np.ndarray, k: int) -> List[int]:
 
 
 def run_tfidf_search(query: str, vectorizer, tfidf_matrix, df, meta, top_k: int):
+    """Recherche lexicale TF-IDF avec similarite cosinus."""
     query_vec = vectorizer.transform([query])
     scores = cosine_similarity(query_vec, tfidf_matrix).ravel()
     idxs = top_k_from_scores(scores, top_k)
@@ -122,6 +136,7 @@ def run_tfidf_search(query: str, vectorizer, tfidf_matrix, df, meta, top_k: int)
 
 
 def run_faiss_search(query: str, vectorizer, svd, index, id_map, meta, top_k: int):
+    """Recherche semantique via LSA + FAISS (cosinus)."""
     query_vec = vectorizer.transform([query])
     query_vec = svd.transform(query_vec)
     query_vec = normalize(query_vec, norm="l2", axis=1)
@@ -139,6 +154,7 @@ def run_faiss_search(query: str, vectorizer, svd, index, id_map, meta, top_k: in
 
 
 def ask_top_k(default: int = 5) -> int:
+    """Demande a l'utilisateur le top-k a afficher."""
     raw = input(f"Top K? [default {default}]: ").strip()
     if not raw:
         return default
@@ -151,6 +167,7 @@ def ask_top_k(default: int = 5) -> int:
 
 
 def main() -> int:
+    """Boucle interactive CLI pour comparer TF-IDF et FAISS."""
     try:
         df, meta = load_metadata(DATA_PATH)
         vectorizer, tfidf_matrix, svd, doc_vectors, id_map, index = load_artifacts()

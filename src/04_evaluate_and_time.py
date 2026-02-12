@@ -1,4 +1,5 @@
-﻿import json
+"""Evaluation qualitative + mesures de performance (latence)."""
+import json
 import os
 import pickle
 import time
@@ -20,6 +21,7 @@ except ImportError as exc:
 DATA_PATH = "data/processed.csv"
 MODEL_DIR = "models"
 RESULTS_DIR = "results"
+ENABLE_SBERT_PERF = os.getenv("ENABLE_SBERT_PERF", "0") == "1"
 
 TFIDF_VECTORIZER_PATH = os.path.join(MODEL_DIR, "tfidf_vectorizer.joblib")
 TFIDF_MATRIX_PATH = os.path.join(MODEL_DIR, "tfidf_matrix.joblib")
@@ -27,6 +29,8 @@ SVD_PATH = os.path.join(MODEL_DIR, "svd.joblib")
 DOC_VECTORS_PATH = os.path.join(MODEL_DIR, "doc_vectors.npy")
 ID_MAP_PATH = os.path.join(MODEL_DIR, "id_map.pkl")
 FAISS_INDEX_PATH = os.path.join(MODEL_DIR, "faiss.index")
+SBERT_ID_MAP_PATH = os.path.join(MODEL_DIR, "sbert_id_map.pkl")
+SBERT_FAISS_INDEX_PATH = os.path.join(MODEL_DIR, "sbert_faiss.index")
 
 REQUIRED_ARTIFACTS = [
     TFIDF_VECTORIZER_PATH,
@@ -54,6 +58,7 @@ QUERIES = [
 
 
 def preprocess_text(text: str) -> str:
+    """Nettoyage minimal de requete."""
     if not isinstance(text, str):
         return ""
     text = text.strip()
@@ -62,6 +67,7 @@ def preprocess_text(text: str) -> str:
 
 
 def preview_text(text: str, limit: int = 200) -> str:
+    """Retourne un extrait court pour affichage."""
     text = text or ""
     text = text.replace("\n", " ")
     if len(text) <= limit:
@@ -70,6 +76,7 @@ def preview_text(text: str, limit: int = 200) -> str:
 
 
 def load_metadata(path: str) -> Tuple[pd.DataFrame, Dict[int, Tuple[str, str]]]:
+    """Charge les metadonnees (tags + texte) et construit un dictionnaire doc_id."""
     if not os.path.exists(path):
         raise FileNotFoundError(f"Processed dataset not found: {path}")
     df = pd.read_csv(path)
@@ -89,6 +96,7 @@ def load_metadata(path: str) -> Tuple[pd.DataFrame, Dict[int, Tuple[str, str]]]:
 
 
 def validate_artifacts() -> None:
+    """Verifie la presence des artefacts d'indexation."""
     missing = [path for path in REQUIRED_ARTIFACTS if not os.path.exists(path)]
     if missing:
         missing_list = "\n".join(f"- {p}" for p in missing)
@@ -98,6 +106,7 @@ def validate_artifacts() -> None:
 
 
 def load_artifacts():
+    """Charge les artefacts (vectorizer, matrice, SVD, FAISS)."""
     validate_artifacts()
     vectorizer = joblib.load(TFIDF_VECTORIZER_PATH)
     tfidf_matrix = joblib.load(TFIDF_MATRIX_PATH)
@@ -109,7 +118,26 @@ def load_artifacts():
     return vectorizer, tfidf_matrix, svd, doc_vectors, id_map, index
 
 
+def load_sbert_artifacts():
+    """Charge les artefacts SBERT s'ils existent."""
+    if not ENABLE_SBERT_PERF:
+        return None, None, None
+    if not os.path.exists(SBERT_ID_MAP_PATH) or not os.path.exists(SBERT_FAISS_INDEX_PATH):
+        return None, None, None
+    with open(SBERT_ID_MAP_PATH, "rb") as f:
+        sbert_id_map = pickle.load(f)
+    sbert_index = faiss.read_index(SBERT_FAISS_INDEX_PATH)
+    try:
+        from sentence_transformers import SentenceTransformer
+
+        sbert_model = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
+    except Exception:
+        sbert_model = None
+    return sbert_model, sbert_index, sbert_id_map
+
+
 def top_k_from_scores(scores: np.ndarray, k: int) -> List[int]:
+    """Retourne les indices des k meilleurs scores (ordre decroissant)."""
     k = min(k, len(scores))
     if k == 0:
         return []
@@ -119,6 +147,7 @@ def top_k_from_scores(scores: np.ndarray, k: int) -> List[int]:
 
 
 def run_tfidf_search(query: str, vectorizer, tfidf_matrix, df, meta, top_k: int):
+    """Recherche TF-IDF avec similarite cosinus."""
     query_vec = vectorizer.transform([query])
     scores = cosine_similarity(query_vec, tfidf_matrix).ravel()
     idxs = top_k_from_scores(scores, top_k)
@@ -139,6 +168,7 @@ def run_tfidf_search(query: str, vectorizer, tfidf_matrix, df, meta, top_k: int)
 
 
 def run_faiss_search(query: str, vectorizer, svd, index, id_map, meta, top_k: int):
+    """Recherche semantique via LSA + FAISS."""
     query_vec = vectorizer.transform([query])
     query_vec = svd.transform(query_vec)
     query_vec = normalize(query_vec, norm="l2", axis=1)
@@ -164,6 +194,7 @@ def run_faiss_search(query: str, vectorizer, svd, index, id_map, meta, top_k: in
 
 
 def save_queries_results(results: List[Dict]) -> None:
+    """Sauvegarde les resultats de requetes en JSON et TXT."""
     os.makedirs(RESULTS_DIR, exist_ok=True)
     json_path = os.path.join(RESULTS_DIR, "queries_results.json")
     txt_path = os.path.join(RESULTS_DIR, "queries_results.txt")
@@ -193,6 +224,7 @@ def save_queries_results(results: List[Dict]) -> None:
 
 
 def measure_avg_time(fn, runs: int = 100) -> float:
+    """Mesure un temps moyen d'execution (en secondes)."""
     start = time.perf_counter()
     for _ in range(runs):
         fn()
@@ -208,7 +240,11 @@ def build_perf_report(
     id_map,
     df,
     meta,
+    sbert_model=None,
+    sbert_index=None,
+    sbert_id_map=None,
 ) -> Dict:
+    """Construit un rapport de performance (latence + tailles d'artefacts)."""
     query = "sports news"  # fixed query for timing
     top_k = 5
 
@@ -220,6 +256,17 @@ def build_perf_report(
 
     avg_tfidf = measure_avg_time(tfidf_once, runs=100)
     avg_faiss = measure_avg_time(faiss_once, runs=100)
+    avg_sbert = None
+    if sbert_model and sbert_index is not None and sbert_id_map is not None:
+        def sbert_once():
+            q = sbert_model.encode([query])
+            q = q.astype(np.float32, copy=False)
+            norms = np.linalg.norm(q, axis=1, keepdims=True)
+            norms = np.maximum(norms, 1e-12)
+            q = q / norms
+            sbert_index.search(q, min(top_k, len(sbert_id_map)))
+
+        avg_sbert = measure_avg_time(sbert_once, runs=50)
 
     sizes = {
         "faiss_index_bytes": os.path.getsize(FAISS_INDEX_PATH)
@@ -245,11 +292,13 @@ def build_perf_report(
     return {
         "avg_tfidf_search_sec": avg_tfidf,
         "avg_faiss_search_sec": avg_faiss,
+        "avg_sbert_search_sec": avg_sbert,
         "artifact_sizes_bytes": sizes,
     }
 
 
 def save_perf_report(report: Dict) -> None:
+    """Sauvegarde le rapport de performance en JSON et TXT."""
     os.makedirs(RESULTS_DIR, exist_ok=True)
     json_path = os.path.join(RESULTS_DIR, "perf_report.json")
     txt_path = os.path.join(RESULTS_DIR, "perf_report.txt")
@@ -271,9 +320,11 @@ def save_perf_report(report: Dict) -> None:
 
 
 def main() -> int:
+    """Evalue qualitativement et mesure les performances."""
     try:
         df, meta = load_metadata(DATA_PATH)
         vectorizer, tfidf_matrix, svd, doc_vectors, id_map, index = load_artifacts()
+        sbert_model, sbert_index, sbert_id_map = load_sbert_artifacts()
 
         results = []
         for query in QUERIES:
@@ -293,7 +344,16 @@ def main() -> int:
         save_queries_results(results)
 
         perf_report = build_perf_report(
-            vectorizer, tfidf_matrix, svd, index, id_map, df, meta
+            vectorizer,
+            tfidf_matrix,
+            svd,
+            index,
+            id_map,
+            df,
+            meta,
+            sbert_model=sbert_model,
+            sbert_index=sbert_index,
+            sbert_id_map=sbert_id_map,
         )
         save_perf_report(perf_report)
 

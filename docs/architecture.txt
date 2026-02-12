@@ -1,0 +1,20 @@
+﻿# Architecture (Vue simple)
+
+[Dataset brut] -> [Nettoyage/prepare_data] -> [processed.csv]
+                          |
+                          v
+                   [TF-IDF Vectorizer]
+                          |
+                          v
+                    [SVD / LSA]
+                          |
+                          v
+                 [Vecteurs denses]
+                          |
+                          v
+                      [FAISS]
+                          |
+                          v
+                 [Recherche Semantic]
+
+En parallele: TF-IDF direct -> recherche lexicale
